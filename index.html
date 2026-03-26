@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>HUD Visualizer PRO ULTRA v3 + MIC FIXED + GUNDAM UI</title>
+<title>HUD Visualizer PRO ULTRA v3 + MIC + Gundam UI</title>
 
 <style>
   body {
@@ -12,42 +12,40 @@
   }
 
   video {
-    position:absolute;
-    z-index:1;
+    position:absolute; z-index:1;
     width:100%; height:100%;
     object-fit:cover;
     filter:brightness(0.35);
   }
 
   canvas {
-    position:absolute; 
-    z-index:2;
+    position:absolute; z-index:2;
     top:0; left:0;
   }
 
-  /* ✅ HUD BUTTON WRAPPER */
+  /* ✅ ปุ่มแนวตั้งด้านซ้าย */
   .controls{
     position:absolute;
     z-index:10;
-    top:20px;
-    left:50%;
-    transform:translateX(-50%);
+    top:50%; left:20px;
+    transform:translateY(-50%);
     display:flex;
-    align-items:center;
-    gap:12px;
+    flex-direction:column;
+    gap:14px;
+    width:200px;
   }
 
-  /* ✅ ปุ่มพื้นฐานสไตล์กันดั้ม */
+  /* ✅ ปุ่มพื้นฐานธีมกันดั้ม (สีน้ำเงิน) */
   .hud-btn{
-    min-width:140px;
-    padding:12px 20px;
+    width:100%;
+    padding:12px 18px;
     font-size:18px;
     font-weight:700;
     text-align:center;
     cursor:pointer;
 
     color:#E6F2FF;
-    background:rgba(0, 32, 96, 0.65);      /* Gundam Blue */
+    background:rgba(0, 32, 96, 0.65);
     border:2px solid #0080FF;
     border-radius:10px;
 
@@ -61,40 +59,40 @@
   }
 
   .hud-btn:hover{
-    transform:translateY(-2px);
+    transform:translateX(4px);
     background:rgba(0, 80, 200, 0.6);
   }
 
-  /* ✅ ปุ่มไมค์สีแดงแบบกันดั้ม */
+  /* ✅ MIC MODE (แดงกันดั้ม) */
   .hud-btn.mic{
     background:rgba(80,0,0,0.6);
     border-color:#FF2A2A;
     box-shadow:
       0 0 12px #FF2A2A inset,
       0 0 18px #FF2A2A;
-    text-shadow:0 0 8px #FF5555;
+    text-shadow:0 0 8px #FF7777;
   }
   .hud-btn.mic:hover{
-    background:rgba(150,0,0,0.65);
+    background:rgba(150,0,0,0.7);
   }
 
-  /* ✅ ปุ่ม BACK สีเหลืองกันดั้ม */
+  /* ✅ ปุ่ม BACK (เหลืองกันดั้ม) */
   .hud-btn.back{
     background:rgba(90,70,0,0.6);
     border-color:#FFCC00;
     box-shadow:
       0 0 12px #FFCC00 inset,
       0 0 18px #FFCC00;
-    text-shadow:0 0 8px #FFDD55;
+    text-shadow:0 0 8px #FFEE88;
   }
   .hud-btn.back:hover{
-    background:rgba(150,120,0,0.65);
+    background:rgba(150,120,0,0.7);
   }
 
-  /* ✅ ตัวขั้น HUD สีเหลืองกันดั้ม */
+  /* ✅ เส้นขั้น HUD */
   .hud-separator{
-    width:3px;
-    height:45px;
+    width:100%;
+    height:3px;
     background:#FFCC00;
     box-shadow:0 0 12px #FFCC00;
     border-radius:2px;
@@ -124,12 +122,13 @@
     border-radius:50%;
     box-shadow:0 0 12px #00ffcc;
   }
+
 </style>
 </head>
 
 <body>
 
-<!-- ✅ GUNDAM-STYLE BUTTON BAR -->
+<!-- ✅ CONTROL PANEL -->
 <div class="controls">
 
   <input id="fileInput" type="file" accept=".mp3,.wav,.flac" class="hud-btn">
@@ -156,14 +155,14 @@
   <input id="timeline" type="range" min="0" max="100" value="0">
 </div>
 
-<!-- ✅ Background -->
+<!-- ✅ Background video -->
 car-video.mp4"></video>
 
 <canvas id="canvas"></canvas>
 
 <script>
 /* ====================================================
-   ✅ CANVAS
+   ✅ CANVAS SETUP
 ==================================================== */
 const canvas=document.getElementById("canvas");
 const ctx=canvas.getContext("2d");
@@ -171,24 +170,24 @@ function resize(){ canvas.width=innerWidth; canvas.height=innerHeight; }
 resize(); onresize=resize;
 
 /* ====================================================
-   ✅ AUDIO SYSTEM
+   ✅ AUDIO GLOBALS
 ==================================================== */
 let audioCtx,audioBuffer,sourceNode;
 let analyserL, analyserR, analyserMix;
 let dataL,dataR,dataMix,timeMix;
 
+let isPlaying=false;
 let micMode=false;
 let micStream=null;
 
-let isPlaying=false;
 let startTime=0;
 let pausedAt=0;
 let circleScale=1;
 
 /* ====================================================
-   ✅ LOAD MUSIC
+✅ LOAD MUSIC FILE
 ==================================================== */
-fileInput.onchange = async e=>{
+fileInput.onchange=async e=>{
   micMode=false;
   const file=e.target.files[0];
   if(!file) return;
@@ -201,7 +200,7 @@ fileInput.onchange = async e=>{
 };
 
 /* ====================================================
-   ✅ SETUP ANALYSERS
+✅ ANALYSERS
 ==================================================== */
 function setupAnalysers(){
   analyserL=audioCtx.createAnalyser();
@@ -219,7 +218,7 @@ function setupAnalysers(){
 }
 
 /* ====================================================
-   ✅ MIC MODE
+✅ MIC MODE
 ==================================================== */
 async function enableMic(){
   micMode=true;
@@ -237,7 +236,7 @@ async function enableMic(){
 
   setupAnalysers();
 
-  const micSource = audioCtx.createMediaStreamSource(micStream);
+  const micSource=audioCtx.createMediaStreamSource(micStream);
   const split = audioCtx.createChannelSplitter(2);
 
   micSource.connect(split);
@@ -249,7 +248,7 @@ async function enableMic(){
   draw();
 }
 
-/* ✅ ปิดไมค์ + กลับโหมดเพลง */
+/* ✅ ปิดไมค์ + กลับเพลง */
 function disableMic(){
   micMode=false;
 
@@ -258,16 +257,14 @@ function disableMic(){
     micStream=null;
   }
 
-  isPlaying = false;
+  isPlaying=false;
   ctx.clearRect(0,0,canvas.width,canvas.height);
 
-  if(audioBuffer){
-    setupAnalysers();
-  }
+  if(audioBuffer) setupAnalysers();
 }
 
 /* ====================================================
-   ✅ MUSIC MODE
+✅ MUSIC MODE
 ==================================================== */
 function createSource(){
   const s=audioCtx.createBufferSource();
@@ -286,7 +283,6 @@ function createSource(){
 
 function playMusic(){
   if(micMode) return;
-
   if(isPlaying) sourceNode.stop();
 
   sourceNode=createSource();
@@ -319,7 +315,7 @@ function stopMusic(){
 function setSize(s){ circleScale=s; }
 
 /* ====================================================
-   ✅ Timeline (เพลงเท่านั้น)
+✅ TIMELINE
 ==================================================== */
 timeline.oninput=()=>{
   if(micMode || !audioBuffer) return;
@@ -333,7 +329,7 @@ timeline.oninput=()=>{
 };
 
 /* ====================================================
-   ✅ UTIL
+✅ VISUAL TOOLS
 ==================================================== */
 function avgRange(d,lo,hi){
   const ny=audioCtx.sampleRate/2;
@@ -349,7 +345,7 @@ function detectBeat(v){
   bassHist.push(v);
   if(bassHist.length>60) bassHist.shift();
   let avg=bassHist.reduce((a,b)=>a+b,0)/bassHist.length;
-  return v>avg*1.35;
+  return v > avg*1.35;
 }
 
 function freqColor(v){
@@ -359,7 +355,7 @@ function freqColor(v){
 }
 
 /* ====================================================
-   ✅ DRAW LOOP
+✅ DRAW LOOP
 ==================================================== */
 let stereoOffset=0, stereoTarget=0;
 
@@ -394,7 +390,7 @@ function draw(){
   ctx.fill();
   ctx.shadowBlur=0;
 
-  /* ✅ Circular Orbit */
+  /* ✅ Orbit Waveform */
   ctx.beginPath();
   for(let i=0;i<timeMix.length;i++){
     let t=timeMix[i]/255;
@@ -427,11 +423,10 @@ function draw(){
   ctx.arc(LX,LY,LR,0,Math.PI*2);
   ctx.fillStyle="rgba(0,150,255,0.4)";
   ctx.fill();
-
   ctx.font=`${LR*0.9}px Segoe UI`;
-  ctx.fillStyle="#00ccff";
   ctx.textAlign="center";
   ctx.textBaseline="middle";
+  ctx.fillStyle="#00ccff";
   ctx.shadowBlur=15;
   ctx.shadowColor="#00ccff";
   ctx.fillText("L",LX,LY);
@@ -441,8 +436,9 @@ function draw(){
   ctx.arc(RX,LY,RR,0,Math.PI*2);
   ctx.fillStyle="rgba(255,80,200,0.4)";
   ctx.fill();
-
   ctx.font=`${RR*0.9}px Segoe UI`;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
   ctx.fillStyle="#ff66dd";
   ctx.shadowBlur=15;
   ctx.shadowColor="#ff66dd";
@@ -458,7 +454,7 @@ function draw(){
     ctx.fillRect(i*barW,canvas.height-h,barW-1,h);
   }
 
-  /* ✅ timeline update */
+  /* ✅ Timeline */
   if(!micMode){
     const pos=audioCtx.currentTime-startTime;
     timeline.value=(pos/audioBuffer.duration)*100;
